@@ -224,6 +224,7 @@ function renderDetail(di,pi){
     ${box('Kurs',eur2.format(k.kurs))}${k.waehrung!=='EUR'?box('Kurs in '+esc(k.waehrung),num.format(k.kursOriginal)):box('Vortag',eur2.format(k.vortag))}
     ${box('Stück',num.format(p.stueck))}${box('Anteil am Depot',pctF.format(r.share).replace('+','')+' %')}
     ${p.einstandskurs?box('Einstandskurs',eur2.format(p.einstandskurs))+box('Kaufwert',eur.format(r.cost)):''}
+    ${p.kaufdatum?box('Gekauft am',new Date(p.kaufdatum+'T12:00:00').toLocaleDateString('de-DE',{day:'numeric',month:'numeric',year:'numeric'})):''}
     ${box('Tagesänderung je Stück',(k.kurs>=k.vortag?'+':'')+eur2.format(k.kurs-k.vortag),cls(r.day))}${box('Börse',esc(k.boerse||'–'))}</div>
     <div style="margin-top:16px" class="lbl">52 Wochen</div><div class="range"><i style="left:${pos}%"></i></div>
     <div class="rl"><span>Tief ${eur2.format(k.tief52)}</span><span>Hoch ${eur2.format(k.hoch52)}</span></div>
