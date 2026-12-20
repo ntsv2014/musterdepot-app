@@ -54,7 +54,7 @@ details summary{list-style:none;cursor:pointer;margin-top:12px;padding:12px 0 2p
 .rl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 .links{display:flex;flex-wrap:wrap;gap:8px}
 .links a{flex:1 1 160px;text-align:center;border:1px solid var(--line);border-radius:999px;padding:10px;color:var(--acc);text-decoration:none;font-weight:600}
-.back{border:0;background:none;color:#fff;font-size:15px;padding:8px 4px;cursor:pointer}
+.back{border:0;background:none;color:#fff;width:40px;height:40px;margin-left:-8px;display:grid;place-items:center;cursor:pointer;border-radius:50%}.back svg{display:block}
 .ids{font-size:14px;color:var(--mute)}.ids span{white-space:nowrap}
 label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
 input{width:100%;font-size:16px;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
@@ -182,7 +182,7 @@ function after(){
 }
 function renderTop(){
   const h=location.hash, detail=h.startsWith('#p-'), setup=h==='#setup'||!cfg;
-  $('#top').innerHTML=detail||(h==='#setup'&&cfg)?`<button class="back" id="back">‹ Übersicht</button><h1></h1>`
+  $('#top').innerHTML=detail||(h==='#setup'&&cfg)?`<button class="back" id="back" title="Zurück" aria-label="Zurück"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1></h1>`
     :`<h1>Musterdepots</h1>${setup?'':`<button class="ib" id="reload" title="Neu laden" aria-label="Neu laden" ${loading?'disabled':''}>↻</button><button class="ib" id="info" title="Einstellungen" aria-label="Einstellungen">⚙</button>`}`;
   const tb=$('#tabs'), home=!detail&&!setup&&model&&model.depots.length>1;
   tb.hidden=!home;
