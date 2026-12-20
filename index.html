@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b3550">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Musterdepots</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef4f8;--card:#fff;--fg:#0f2230;--mute:#5b6b78;--line:#dbe4ea;--hdr:#0b3550;--acc:#0a5c86;--up:#15803d;--down:#c2410c;--soft:#e3eef5}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d141a;--card:#16212a;--fg:#e4edf3;--mute:#93a6b4;--line:#26343f;--hdr:#071c2b;--acc:#7cc6f0;--up:#4ade80;--down:#fb923c;--soft:#1c2b36}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d141a;--card:#16212a;--fg:#e4edf3;--mute:#93a6b4;--line:#26343f;--hdr:#071c2b;--acc:#7cc6f0;--up:#4ade80;--down:#fb923c;--soft:#1c2b36}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);padding-bottom:env(safe-area-inset-bottom);overflow-x:clip}
+button,input{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--hdr);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+.top{display:flex;align-items:center;gap:8px;max-width:732px;margin:0 auto}
+.top h1{flex:1;margin:0;font-size:19px;font-weight:650}
+.ib{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:50%;width:40px;height:40px;font-size:19px;display:grid;place-items:center;cursor:pointer}
+.ib:disabled{opacity:.45}
+main{max-width:760px;margin:0 auto;padding:14px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px}
+.lbl{color:var(--mute);font-size:14px}
+.hero{font-size:34px;font-weight:750;letter-spacing:-.5px;font-variant-numeric:tabular-nums;margin:2px 0}
+.facts{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--mute)}
+.spans{display:flex;gap:6px;margin:12px 0 4px}
+.spans button{flex:1;border:1px solid var(--line);background:none;border-radius:999px;padding:7px 0;font-size:14px;font-weight:600;cursor:pointer;min-height:36px}
+.spans button.on{background:var(--acc);border-color:var(--acc);color:var(--card)}
+.chart{position:relative;height:180px;margin-top:6px;touch-action:pan-y}
+.chart svg{display:block;width:100%;height:100%}
+.tip{position:absolute;top:0;transform:translateX(-50%);background:var(--hdr);color:#fff;font-size:13px;padding:3px 8px;border-radius:8px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+.spanline{font-size:14px;color:var(--mute);margin-top:6px;font-variant-numeric:tabular-nums}
+h2{font-size:17px;margin:0;display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+.sub{font-size:14px;color:var(--mute);margin:2px 0 6px;font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer;text-decoration:none;color:inherit;align-items:baseline}
+.row:active{background:var(--soft)}
+.row .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.row .m{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.row .p{text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.grid div b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.grid div span{font-size:13px;color:var(--mute)}
+.range{position:relative;height:8px;border-radius:4px;background:var(--soft);margin:10px 0 4px}
+.range i{position:absolute;top:-4px;width:16px;height:16px;border-radius:50%;background:var(--acc);transform:translateX(-50%)}
+.rl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{flex:1 1 160px;text-align:center;border:1px solid var(--line);border-radius:999px;padding:10px;color:var(--acc);text-decoration:none;font-weight:600}
+.back{border:0;background:none;color:#fff;font-size:15px;padding:8px 4px;cursor:pointer}
+.ids{font-size:14px;color:var(--mute)}.ids span{white-space:nowrap}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+input{width:100%;font-size:16px;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.btn{border:0;border-radius:999px;background:var(--acc);color:var(--card);font-weight:650;padding:12px 18px;margin-top:16px;cursor:pointer;min-height:44px}
+.btn.sec{background:none;border:1px solid var(--line);color:var(--fg)}
+.note{font-size:14px;color:var(--mute)}
+.err{color:var(--down);font-size:14px;margin-top:10px}
+.foot{text-align:center;font-size:13px;color:var(--mute);margin:8px 0 24px}
+@media(min-width:700px){.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.split .card{margin-bottom:0}.chart{height:220px}}
+</style>
+</head>
+<body>
+<header><div class="top" id="top"></div></header>
+<main id="main"><p class="note">Lade …</p></main>
+<script>
+{
+const LS='musterdepot.cfg', THEME='musterdepot.theme', SPAN='musterdepot.span';
+const SPANS=[['1M',22],['3M',64],['6M',126],['1J',400]];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+const eur2=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:4});
+const plus=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',maximumFractionDigits:0,signDisplay:'exceptZero'});
+const pctF=new Intl.NumberFormat('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1,signDisplay:'exceptZero'});
+const num=new Intl.NumberFormat('de-DE',{maximumFractionDigits:4});
+const pc=v=>pctF.format(v)+' %';
+const cls=v=>Math.abs(v)<0.05?'flat':v>0?'up':'down';
+const dDate=s=>new Date(s+'T12:00:00Z').toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'2-digit',timeZone:'UTC'});
+const applyTheme=t=>{if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t};
+applyTheme(localStorage.getItem(THEME)||'auto');
+let cfg=null; try{cfg=JSON.parse(localStorage.getItem(LS)||'null')}catch{}
+let span=+(localStorage.getItem(SPAN)??3); if(!(span>=0&&span<SPANS.length)) span=3;
+let dep=null, kurse=null, model=null, loading=false, error='';
+
+const api=p=>`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${p}?t=${Date.now()}`;
+async function getJson(p){
+  const r=await fetch(api(p),{headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github.raw+json'},cache:'no-store'});
+  if(!r.ok) throw new Error(r.status===401?'Schlüssel ungültig oder abgelaufen':r.status===404?'Datei oder Repo nicht gefunden ('+p+')':'GitHub antwortet mit '+r.status);
+  return r.json();
+}
+async function load(){
+  loading=true; error=''; renderTop();
+  try{ [dep,kurse]=await Promise.all([getJson('depots.json'),getJson('data/kurse.json')]); build(); try{localStorage.setItem('musterdepot.cache',JSON.stringify({dep,kurse}))}catch{} }
+  catch(e){ error=e.message||String(e); }
+  loading=false; render();
+}
+function build(){
+  const W=kurse.werte||{};
+  const depots=dep.depots.map((d,di)=>{
+    const rows=d.positionen.map((p,pi)=>{
+      const k=W[p.yahoo]; if(!k) return {p,pi,di,has:false};
+      const value=p.stueck*k.kurs, before=p.stueck*k.vortag, cost=p.einstandskurs?p.stueck*p.einstandskurs:null;
+      return {p,pi,di,k,has:true,value,change:value-before,day:(k.kurs/k.vortag-1)*100,cost,gain:cost?value-cost:null,gainPct:cost?(value/cost-1)*100:null};
+    });
+    const ok=rows.filter(r=>r.has), value=ok.reduce((a,r)=>a+r.value,0), change=ok.reduce((a,r)=>a+r.change,0);
+    const cost=ok.length&&ok.every(r=>r.cost)?ok.reduce((a,r)=>a+r.cost,0):null;
+    rows.forEach(r=>{if(r.has) r.share=r.value/value*100});
+    return {name:d.name,rows,value,change,cost,di};
+  });
+  const value=depots.reduce((a,d)=>a+d.value,0), change=depots.reduce((a,d)=>a+d.change,0);
+  const cost=depots.every(d=>d.cost)?depots.reduce((a,d)=>a+d.cost,0):null;
+  const lastDay=Object.values(W).reduce((a,k)=>k.tag>a?k.tag:a,'');
+  model={depots,value,change,cost,lastDay};
+}
+// a series of daily values for some positions: today's holdings on each day's close
+function history(rows){
+  const W=kurse.werte, days=[...new Set(rows.flatMap(r=>W[r.p.yahoo]?.verlauf.map(x=>x[0])||[]))].sort();
+  const idx=rows.map(r=>({q:r.p.stueck,v:W[r.p.yahoo]?.verlauf||[],i:0,last:null}));
+  return days.map(day=>{let s=0;for(const x of idx){while(x.i<x.v.length&&x.v[x.i][0]<=day){x.last=x.v[x.i][1];x.i++}s+=x.q*(x.last??(x.v[0]?.[1]||0))}return [day,s]});
+}
+function chartHtml(series,id){
+  const pts=series.slice(-SPANS[span][1]); if(pts.length<2) return '<p class="note">Noch kein Verlauf.</p>';
+  const a=pts[0][1], b=pts[pts.length-1][1], ch=(b/a-1)*100;
+  return `<div class="spans">${SPANS.map((s,i)=>`<button data-span="${i}" class="${i===span?'on':''}" aria-pressed="${i===span}">${s[0]}</button>`).join('')}</div>
+  <div class="chart" id="${id}" data-c="${esc(JSON.stringify(pts))}"></div>
+  <div class="spanline">${dDate(pts[0][0])} bis ${dDate(pts[pts.length-1][0])}: <b class="${cls(ch)}">${pc(ch)}</b> (${plus.format(b-a)})</div>`;
+}
+function drawCharts(){
+  document.querySelectorAll('.chart').forEach(el=>{
+    const pts=JSON.parse(el.dataset.c), w=el.clientWidth, h=el.clientHeight, pad=6;
+    const ys=pts.map(p=>p[1]), lo=Math.min(...ys), hi=Math.max(...ys), r=hi-lo||1;
+    const X=i=>pad+i*(w-2*pad)/(pts.length-1), Y=v=>pad+(h-2*pad-18)*(1-(v-lo)/r)+16;
+    const line=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
+    const up=ys[ys.length-1]>=ys[0], col=getComputedStyle(document.documentElement).getPropertyValue(up?'--acc':'--down').trim();
+    el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Verlauf"><defs><linearGradient id="g${el.id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+      <path d="${line}L${X(pts.length-1).toFixed(1)} ${h}L${X(0)} ${h}Z" fill="url(#g${el.id})"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>
+      <circle cx="${X(pts.length-1)}" cy="${Y(ys[ys.length-1])}" r="4.5" fill="${col}"/><line id="h${el.id}" x1="0" x2="0" y1="0" y2="${h}" stroke="var(--mute)" stroke-dasharray="3 3" visibility="hidden"/></svg><div class="tip" hidden></div>`;
+    const tip=el.querySelector('.tip'), hl=el.querySelector('line');
+    const show=e=>{const rc=el.getBoundingClientRect(),x=(e.touches?e.touches[0].clientX:e.clientX)-rc.left,i=Math.max(0,Math.min(pts.length-1,Math.round((x-pad)/(w-2*pad)*(pts.length-1))));
+      tip.hidden=false; tip.textContent=dDate(pts[i][0])+' · '+eur.format(pts[i][1]); tip.style.left=Math.max(60,Math.min(w-60,X(i)))+'px'; hl.setAttribute('x1',X(i)); hl.setAttribute('x2',X(i)); hl.setAttribute('visibility','visible')};
+    const hide=()=>{tip.hidden=true;hl.setAttribute('visibility','hidden')};
+    el.addEventListener('pointermove',show); el.addEventListener('pointerdown',show); el.addEventListener('pointerleave',hide); el.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')setTimeout(hide,1500)});
+  });
+}
+let ro=null;
+function after(){
+  document.querySelectorAll('[data-span]').forEach(b=>b.addEventListener('click',()=>{span=+b.dataset.span;localStorage.setItem(SPAN,span);render()}));
+  drawCharts(); ro?.disconnect(); ro=new ResizeObserver(()=>drawCharts()); document.querySelectorAll('.chart').forEach(c=>ro.observe(c));
+}
+function renderTop(){
+  const h=location.hash, detail=h.startsWith('#p-'), setup=h==='#setup'||!cfg;
+  $('#top').innerHTML=detail||(h==='#setup'&&cfg)?`<button class="back" id="back">‹ Übersicht</button><h1></h1>`
+    :`<h1>Musterdepots</h1>${setup?'':`<button class="ib" id="reload" title="Neu laden" aria-label="Neu laden" ${loading?'disabled':''}>↻</button><button class="ib" id="info" title="Einstellungen" aria-label="Einstellungen">⚙</button>`}`;
+  $('#back')&&($('#back').onclick=()=>{location.hash=''});
+  $('#reload')&&($('#reload').onclick=()=>load());
+  $('#info')&&($('#info').onclick=()=>{location.hash='setup'});
+}
+function stand(){
+  if(!kurse) return '';
+  const t=new Date(kurse.stand);
+  return `Kurse vom ${dDate(model.lastDay)}, abgerufen ${t.toLocaleString('de-DE',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}`;
+}
+function renderHome(){
+  const m=model;
+  if(!m){$('#main').innerHTML=error?`<div class="card"><p class="err">${esc(error)}</p><button class="btn" id="again">Erneut versuchen</button></div>`:'<p class="note">Lade …</p>';$('#again')&&($('#again').onclick=load);return}
+  const all=m.depots.flatMap(d=>d.rows.filter(r=>r.has)), dayPct=m.value-m.change>0?(m.value/(m.value-m.change)-1)*100:0;
+  const row=r=>`<a class="row" href="#p-${r.di}-${r.pi}"><span class="n">${esc(r.p.kurz||r.p.name)}</span><span class="v">${r.has?eur.format(r.value):'–'}</span>
+    <span class="m">${r.has?num.format(r.p.stueck)+' × '+eur2.format(r.k.kurs):'ohne Kurs'}</span><span class="p">${r.has?`<span class="${cls(r.day)}">${pc(r.day)}</span>${r.gainPct!=null?` · <span class="${cls(r.gainPct)}">${pc(r.gainPct)}</span>`:''}`:''}</span></a>`;
+  $('#main').innerHTML=`${error?`<p class="err">${esc(error)}</p>`:''}
+  <div class="card"><div class="lbl">Beide Depots</div><div class="hero">${eur.format(m.value)}</div>
+    <div class="facts"><span class="${cls(dayPct)}">${pc(dayPct)} · ${plus.format(m.change)} am ${dDate(m.lastDay)}</span>${m.cost?`<span>Seit Kauf <b class="${cls(m.value/m.cost-1)}">${plus.format(m.value-m.cost)} (${pc((m.value/m.cost-1)*100)})</b></span>`:''}</div>
+    ${chartHtml(history(all),'c0')}</div>
+  <div class="split">${m.depots.map(d=>{const dp=d.value-d.change>0?(d.value/(d.value-d.change)-1)*100:0;return `<div class="card"><h2><span>${esc(d.name)}</span><span>${eur.format(d.value)}</span></h2>
+    <div class="sub"><span class="${cls(dp)}">${pc(dp)} heute</span>${d.cost?` · seit Kauf <span class="${cls(d.value/d.cost-1)}">${plus.format(d.value-d.cost)} (${pc((d.value/d.cost-1)*100)})</span>`:''}</div>
+    ${d.rows.map(row).join('')}</div>`}).join('')}</div>
+  <p class="foot">${esc(stand())}<br>Prozent: heute · seit Kauf. Position antippen für Details.</p>`;
+  after();
+}
+function renderDetail(di,pi){
+  const d=model?.depots[di], r=d?.rows[pi];
+  if(!r){location.hash='';return}
+  const p=r.p, k=r.k, q=encodeURIComponent;
+  const box=(label,val,c='')=>`<div><span>${label}</span><b class="${c}">${val}</b></div>`;
+  const pos=k?Math.max(0,Math.min(100,(k.kurs-k.tief52)/((k.hoch52-k.tief52)||1)*100)):0;
+  $('#top h1').textContent=p.kurz||p.name;
+  $('#main').innerHTML=`<div class="card"><div class="lbl">${esc(d.name)} · ${esc(p.name)}</div>
+    ${r.has?`<div class="hero">${eur.format(r.value)}</div>
+    <div class="facts"><span class="${cls(r.day)}">${pc(r.day)} · ${plus.format(r.change)} am ${dDate(k.tag)}</span>${r.gain!=null?`<span>Seit Kauf <b class="${cls(r.gainPct)}">${plus.format(r.gain)} (${pc(r.gainPct)})</b></span>`:''}</div>
+    ${chartHtml(k.verlauf.map(([dd,v])=>[dd,v*p.stueck]),'c1')}`:'<p class="note">Für diesen Wert gibt es keinen Kurs.</p>'}</div>
+  ${r.has?`<div class="card"><div class="grid">
+    ${box('Kurs',eur2.format(k.kurs))}${k.waehrung!=='EUR'?box('Kurs in '+esc(k.waehrung),num.format(k.kursOriginal)):box('Vortag',eur2.format(k.vortag))}
+    ${box('Stück',num.format(p.stueck))}${box('Anteil am Depot',pctF.format(r.share).replace('+','')+' %')}
+    ${p.einstandskurs?box('Einstandskurs',eur2.format(p.einstandskurs))+box('Kaufwert',eur.format(r.cost)):''}
+    ${box('Tagesänderung je Stück',(k.kurs>=k.vortag?'+':'')+eur2.format(k.kurs-k.vortag),cls(r.day))}${box('Börse',esc(k.boerse||'–'))}</div>
+    <div style="margin-top:16px" class="lbl">52 Wochen</div><div class="range"><i style="left:${pos}%"></i></div>
+    <div class="rl"><span>Tief ${eur2.format(k.tief52)}</span><span>Hoch ${eur2.format(k.hoch52)}</span></div>
+    <div class="rl" style="margin-top:4px"><span>${pc((k.kurs/k.tief52-1)*100)} über Tief</span><span>${pc((k.kurs/k.hoch52-1)*100)} unter Hoch</span></div></div>`:''}
+  <div class="card"><div class="ids"><span>ISIN ${esc(p.isin)}</span>${p.wkn?' · <span>WKN '+esc(p.wkn)+'</span>':''}${p.yahoo?' · <span>Kürzel '+esc(p.yahoo)+'</span>':''}</div>${p.notiz?`<p class="note">${esc(p.notiz)}</p>`:''}
+    <div class="links" style="margin-top:12px">${p.yahoo?`<a href="https://finance.yahoo.com/quote/${q(p.yahoo)}" target="_blank" rel="noopener">Yahoo Finance</a>`:''}<a href="https://www.finanzen.net/suchergebnis.asp?_search=${q(p.isin)}" target="_blank" rel="noopener">finanzen.net</a></div></div>
+  <p class="foot">${esc(stand())}</p>`;
+  after(); scrollTo(0,0);
+}
+function renderSetup(){
+  const c=cfg||{owner:'ntsv2014',repo:'musterdepot',token:''}, th=localStorage.getItem(THEME)||'auto';
+  $('#main').innerHTML=`<div class="card"><h2>Zugang</h2><p class="note">Die Bestände und Kurse liegen im privaten Repo. Dafür braucht die App einen GitHub-Schlüssel (Fine-grained Token, nur Lesen). Er bleibt nur auf diesem Gerät.</p>
+    <form id="f"><label for="sOwner">GitHub-Benutzer</label><input id="sOwner" value="${esc(c.owner)}" autocapitalize="off" autocomplete="off">
+    <label for="sRepo">Repository</label><input id="sRepo" value="${esc(c.repo)}" autocapitalize="off" autocomplete="off">
+    <label for="sToken">Schlüssel</label><input id="sToken" type="password" value="${esc(c.token)}" autocapitalize="off" autocomplete="off" placeholder="github_pat_…">
+    <button class="btn" type="submit">Speichern und laden</button>${cfg?' <button class="btn sec" type="button" id="out">Abmelden</button>':''}</form><p class="err" id="sErr">${esc(error)}</p></div>
+    ${cfg?`<div class="card"><h2>Design</h2><div class="spans">${['auto','light','dark'].map(t=>`<button data-theme="${t}" class="${t===th?'on':''}">${{auto:'Automatisch',light:'Hell',dark:'Dunkel'}[t]}</button>`).join('')}</div></div>`:''}
+    <p class="foot">Erstellt von Ingo mit Claude</p>`;
+  $('#f').onsubmit=async e=>{e.preventDefault();cfg={owner:$('#sOwner').value.trim(),repo:$('#sRepo').value.trim(),token:$('#sToken').value.trim()};
+    if(!cfg.owner||!cfg.repo||!cfg.token){$('#sErr').textContent='Bitte alle Felder ausfüllen.';return}
+    localStorage.setItem(LS,JSON.stringify(cfg)); location.hash=''; await load(); if(error){location.hash='setup'}};
+  $('#out')&&($('#out').onclick=()=>{localStorage.removeItem(LS);localStorage.removeItem('musterdepot.cache');cfg=null;dep=kurse=model=null;render()});
+  document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{localStorage.setItem(THEME,b.dataset.theme);applyTheme(b.dataset.theme);render()});
+}
+function render(){
+  renderTop();
+  const h=location.hash;
+  if(!cfg||h==='#setup') return renderSetup();
+  const m=h.match(/^#p-(\d+)-(\d+)$/);
+  if(m&&model) return renderDetail(+m[1],+m[2]);
+  renderHome();
+}
+addEventListener('hashchange',render);
+try{const c=JSON.parse(localStorage.getItem('musterdepot.cache')||'null');if(c&&cfg){dep=c.dep;kurse=c.kurse;build()}}catch{}
+render();
+if(cfg) load();
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cfg&&!loading)load()});
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
