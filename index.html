@@ -39,7 +39,7 @@ main{max-width:760px;margin:0 auto;padding:14px}
 .spanline{font-size:14px;color:var(--mute);margin-top:6px;font-variant-numeric:tabular-nums}
 h2{font-size:17px;margin:0;display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
 .sub{font-size:14px;color:var(--mute);margin:2px 0 6px;font-variant-numeric:tabular-nums}
-details summary{list-style:none;cursor:pointer;margin-top:12px;padding:12px 0 2px;border-top:1px solid var(--line);font-weight:600;display:flex;justify-content:space-between;min-height:44px;align-items:center}details summary::-webkit-details-marker{display:none}details summary::after{content:'▾';color:var(--mute);transition:transform .2s}details[open] summary::after{transform:rotate(180deg)}
+details summary{list-style:none;cursor:pointer;margin-top:12px;padding:12px 0 2px;border-top:1px solid var(--line);font-weight:600;display:flex;justify-content:space-between;min-height:44px;align-items:center}details summary::-webkit-details-marker{display:none}details summary .chev{display:grid;place-items:center;width:28px;height:28px;color:var(--mute);transition:transform .2s}details[open] summary .chev{transform:rotate(180deg)}details summary .chev svg{display:block}
 .row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer;text-decoration:none;color:inherit;align-items:baseline}
 .row:active{background:var(--soft)}
 .row .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -73,8 +73,8 @@ input{width:100%;font-size:16px;padding:11px;border:1px solid var(--line);border
 <main id="main"><p class="note">Lade …</p></main>
 <script>
 {
-const LS='musterdepot.cfg', THEME='musterdepot.theme', SPAN='musterdepot.span';
-const SPANS=[['1M',22],['3M',64],['6M',126],['1J',400]];
+const LS='musterdepot.cfg', THEME='musterdepot.theme', SPAN='musterdepot.span2';
+const SPANS=[['1T',0],['1M',22],['3M',64],['6M',126],['1J',400]];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',maximumFractionDigits:0});
@@ -83,6 +83,7 @@ const plus=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',maximu
 const pctF=new Intl.NumberFormat('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1,signDisplay:'exceptZero'});
 const num=new Intl.NumberFormat('de-DE',{maximumFractionDigits:4});
 const pc=v=>pctF.format(v)+' %';
+const CHEV='<span class="chev"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M5 8l7 8 7-8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>';
 const cls=v=>Math.abs(v)<0.05?'flat':v>0?'up':'down';
 const dDate=s=>new Date(s+'T12:00:00Z').toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'2-digit',timeZone:'UTC'});
 const applyTheme=t=>{if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t};
@@ -92,7 +93,11 @@ let cfg=null; try{cfg=JSON.parse(localStorage.getItem(LS)||'null')}catch{}
 const shopKey=()=>{try{return JSON.parse(localStorage.getItem('einkauf.cfg')||'null')?.token||''}catch{return ''}};
 if(!cfg&&shopKey()){cfg={owner:'ntsv2014',repo:'musterdepot',token:shopKey(),from:'einkauf'};localStorage.setItem(LS,JSON.stringify(cfg))}
 let cur=+(sessionStorage.getItem('musterdepot.cur')||0), slide='';
-let span=+(localStorage.getItem(SPAN)??3); if(!(span>=0&&span<SPANS.length)) span=3;
+let span=+(localStorage.getItem(SPAN)??(localStorage.getItem('musterdepot.span')!=null?+localStorage.getItem('musterdepot.span')+1:4)); if(!(span>=0&&span<SPANS.length)) span=4;
+// the day's course only on a trading day: its data are from today (Berlin)
+const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
+const dayOK=()=>!!model&&model.lastDay===today()&&Object.values(kurse.werte||{}).some(k=>k.intraday?.tag===model.lastDay);
+const lab=x=>typeof x==='number'?new Date(x*1000).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'})+' Uhr':x==='vortag'?'Vortag':dDate(x);
 let dep=null, kurse=null, model=null, loading=false, error='';
 
 const api=p=>`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${p}?t=${Date.now()}`;
@@ -137,12 +142,21 @@ function history(rows){
   const idx=rows.map(r=>({q:r.p.stueck,v:W[r.p.yahoo]?.verlauf||[],i:0,last:null}));
   return days.map(day=>{let s=0;for(const x of idx){while(x.i<x.v.length&&x.v[x.i][0]<=day){x.last=x.v[x.i][1];x.i++}s+=x.q*(x.last??(x.v[0]?.[1]||0))}return [day,s]});
 }
-function chartHtml(series,id){
-  const pts=series.slice(-SPANS[span][1]); if(pts.length<2) return '<p class="note">Noch kein Verlauf.</p>';
+// the day's course of some positions, every 5 minutes, starting at the close of the day before
+function intraday(rows){
+  const W=kurse.werte, xs=rows.map(r=>{const k=W[r.p.yahoo];return {q:r.p.stueck,k,v:k?.intraday?.tag===model.lastDay?k.intraday.punkte:[],i:0,last:k?.vortag??0}});
+  const ts=[...new Set(xs.flatMap(x=>x.v.map(p=>p[0])))].sort((a,b)=>a-b);
+  if(!ts.length) return [];
+  const pts=ts.map(t=>{let s=0;for(const x of xs){while(x.i<x.v.length&&x.v[x.i][0]<=t){x.last=x.v[x.i][1];x.i++}s+=x.q*x.last}return [t,s]});
+  return [['vortag',xs.reduce((a,x)=>a+x.q*(x.k?.vortag??0),0)],...pts];
+}
+function chartHtml(series,id,intra){
+  const day=dayOK(), sp=span===0&&!day?4:span, d1=sp===0;
+  const pts=d1?intra:series.slice(-SPANS[sp][1]); if(pts.length<2) return '<p class="note">Noch kein Verlauf.</p>';
   const a=pts[0][1], b=pts[pts.length-1][1], ch=(b/a-1)*100;
-  return `<div class="spans">${SPANS.map((s,i)=>`<button data-span="${i}" class="${i===span?'on':''}" aria-pressed="${i===span}">${s[0]}</button>`).join('')}</div>
+  return `<div class="spans">${SPANS.map((s,i)=>i===0&&!day?'':`<button data-span="${i}" class="${i===sp?'on':''}" aria-pressed="${i===sp}">${s[0]}</button>`).join('')}</div>
   <div class="chart" id="${id}" data-c="${esc(JSON.stringify(pts))}"></div>
-  <div class="spanline">${dDate(pts[0][0])} bis ${dDate(pts[pts.length-1][0])}: <b class="${cls(ch)}">${pc(ch)}</b> (${plus.format(b-a)})</div>`;
+  <div class="spanline">${d1?'Heute seit Vortag, Stand '+lab(pts[pts.length-1][0]):dDate(pts[0][0])+' bis '+dDate(pts[pts.length-1][0])}: <b class="${cls(ch)}">${pc(ch)}</b> (${plus.format(b-a)})</div>`;
 }
 function drawCharts(){
   document.querySelectorAll('.chart').forEach(el=>{
@@ -156,7 +170,7 @@ function drawCharts(){
       <circle cx="${X(pts.length-1)}" cy="${Y(ys[ys.length-1])}" r="4.5" fill="${col}"/><line id="h${el.id}" x1="0" x2="0" y1="0" y2="${h}" stroke="var(--mute)" stroke-dasharray="3 3" visibility="hidden"/></svg><div class="tip" hidden></div>`;
     const tip=el.querySelector('.tip'), hl=el.querySelector('line');
     const show=e=>{const rc=el.getBoundingClientRect(),x=(e.touches?e.touches[0].clientX:e.clientX)-rc.left,i=Math.max(0,Math.min(pts.length-1,Math.round((x-pad)/(w-2*pad)*(pts.length-1))));
-      tip.hidden=false; tip.textContent=dDate(pts[i][0])+' · '+eur.format(pts[i][1]); tip.style.left=Math.max(60,Math.min(w-60,X(i)))+'px'; hl.setAttribute('x1',X(i)); hl.setAttribute('x2',X(i)); hl.setAttribute('visibility','visible')};
+      tip.hidden=false; tip.textContent=lab(pts[i][0])+' · '+eur.format(pts[i][1]); tip.style.left=Math.max(60,Math.min(w-60,X(i)))+'px'; hl.setAttribute('x1',X(i)); hl.setAttribute('x2',X(i)); hl.setAttribute('visibility','visible')};
     const hide=()=>{tip.hidden=true;hl.setAttribute('visibility','hidden')};
     el.addEventListener('pointermove',show); el.addEventListener('pointerdown',show); el.addEventListener('pointerleave',hide); el.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')setTimeout(hide,1500)});
   });
@@ -193,8 +207,8 @@ function renderHome(){
   const card=d=>{const dp=d.value-d.change>0?(d.value/(d.value-d.change)-1)*100:0, n=d.rows.length;
     return `<div class="card"><div class="lbl">${esc(d.name)}</div><div class="hero">${eur.format(d.value)}</div>
     <div class="facts"><span class="${cls(dp)}">${pc(dp)} · ${plus.format(d.change)} am ${dDate(m.lastDay)}</span>${d.cost?`<span>Seit Kauf <b class="${cls(d.value/d.cost-1)}">${plus.format(d.value-d.cost)} (${pc((d.value/d.cost-1)*100)})</b></span>`:''}</div>
-    ${chartHtml(history(d.rows.filter(r=>r.has)),'c'+d.di)}
-    <details data-d="${d.di}" ${open.includes(d.di)?'open':''}><summary>Einzelwerte (${n})</summary>${d.rows.map(row).join('')}</details></div>`};
+    ${chartHtml(history(d.rows.filter(r=>r.has)),'c'+d.di,dayOK()?intraday(d.rows.filter(r=>r.has)):[])}
+    <details data-d="${d.di}" ${open.includes(d.di)?'open':''}><summary>Einzelwerte (${n})${CHEV}</summary>${d.rows.map(row).join('')}</details></div>`};
   $('#main').innerHTML=`${error?`<p class="err">${esc(error)}</p>`:''}<div class="pane ${slide}">${card(m.depots[cur])}</div>
   <p class="foot">${esc(stand())}<br>Einzelwerte: Prozent heute · seit Kauf. Antippen für Details, wischen für das andere Depot.</p>`;
   document.querySelectorAll('details[data-d]').forEach(x=>x.addEventListener('toggle',()=>{const o=[...document.querySelectorAll('details[data-d][open]')].map(y=>+y.dataset.d);sessionStorage.setItem('musterdepot.open',JSON.stringify(o))}));
@@ -219,7 +233,7 @@ function renderDetail(di,pi){
   $('#main').innerHTML=`<div class="card"><div class="lbl">${esc(d.name)} · ${esc(p.name)}</div>
     ${r.has?`<div class="hero">${eur.format(r.value)}</div>
     <div class="facts"><span class="${cls(r.day)}">${pc(r.day)} · ${plus.format(r.change)} am ${dDate(k.tag)}</span>${r.gain!=null?`<span>Seit Kauf <b class="${cls(r.gainPct)}">${plus.format(r.gain)} (${pc(r.gainPct)})</b></span>`:''}</div>
-    ${chartHtml(k.verlauf.map(([dd,v])=>[dd,v*p.stueck]),'cd')}`:'<p class="note">Für diesen Wert gibt es keinen Kurs.</p>'}</div>
+    ${chartHtml(k.verlauf.map(([dd,v])=>[dd,v*p.stueck]),'cd',dayOK()?intraday([r]):[])}`:'<p class="note">Für diesen Wert gibt es keinen Kurs.</p>'}</div>
   ${r.has?`<div class="card"><div class="grid">
     ${box('Kurs',eur2.format(k.kurs))}${k.waehrung!=='EUR'?box('Kurs in '+esc(k.waehrung),num.format(k.kursOriginal)):box('Vortag',eur2.format(k.vortag))}
     ${box('Stück',num.format(p.stueck))}${box('Anteil am Depot',pctF.format(r.share).replace('+','')+' %')}
