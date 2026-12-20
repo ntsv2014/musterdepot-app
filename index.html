@@ -39,6 +39,7 @@ main{max-width:760px;margin:0 auto;padding:14px}
 .spanline{font-size:14px;color:var(--mute);margin-top:6px;font-variant-numeric:tabular-nums}
 h2{font-size:17px;margin:0;display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
 .sub{font-size:14px;color:var(--mute);margin:2px 0 6px;font-variant-numeric:tabular-nums}
+details summary{list-style:none;cursor:pointer;margin-top:12px;padding:12px 0 2px;border-top:1px solid var(--line);font-weight:600;display:flex;justify-content:space-between;min-height:44px;align-items:center}details summary::-webkit-details-marker{display:none}details summary::after{content:'▾';color:var(--mute);transition:transform .2s}details[open] summary::after{transform:rotate(180deg)}
 .row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer;text-decoration:none;color:inherit;align-items:baseline}
 .row:active{background:var(--soft)}
 .row .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -62,7 +63,7 @@ input{width:100%;font-size:16px;padding:11px;border:1px solid var(--line);border
 .note{font-size:14px;color:var(--mute)}
 .err{color:var(--down);font-size:14px;margin-top:10px}
 .foot{text-align:center;font-size:13px;color:var(--mute);margin:8px 0 24px}
-@media(min-width:700px){.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.split .card{margin-bottom:0}.chart{height:220px}}
+@media(min-width:700px){.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.split .card{margin-bottom:0}.chart{height:220px}}
 </style>
 </head>
 <body>
@@ -178,17 +179,17 @@ function stand(){
 function renderHome(){
   const m=model;
   if(!m){$('#main').innerHTML=error?`<div class="card"><p class="err">${esc(error)}</p><button class="btn" id="again">Erneut versuchen</button> <a class="btn sec" href="#setup" style="display:inline-block;text-decoration:none">Zugang ändern</a></div>`:'<p class="note">Lade …</p>';$('#again')&&($('#again').onclick=load);return}
-  const all=m.depots.flatMap(d=>d.rows.filter(r=>r.has)), dayPct=m.value-m.change>0?(m.value/(m.value-m.change)-1)*100:0;
+  const open=JSON.parse(sessionStorage.getItem('musterdepot.open')||'[]');
   const row=r=>`<a class="row" href="#p-${r.di}-${r.pi}"><span class="n">${esc(r.p.kurz||r.p.name)}</span><span class="v">${r.has?eur.format(r.value):'–'}</span>
     <span class="m">${r.has?num.format(r.p.stueck)+' × '+eur2.format(r.k.kurs):'ohne Kurs'}</span><span class="p">${r.has?`<span class="${cls(r.day)}">${pc(r.day)}</span>${r.gainPct!=null?` · <span class="${cls(r.gainPct)}">${pc(r.gainPct)}</span>`:''}`:''}</span></a>`;
-  $('#main').innerHTML=`${error?`<p class="err">${esc(error)}</p>`:''}
-  <div class="card"><div class="lbl">Beide Depots</div><div class="hero">${eur.format(m.value)}</div>
-    <div class="facts"><span class="${cls(dayPct)}">${pc(dayPct)} · ${plus.format(m.change)} am ${dDate(m.lastDay)}</span>${m.cost?`<span>Seit Kauf <b class="${cls(m.value/m.cost-1)}">${plus.format(m.value-m.cost)} (${pc((m.value/m.cost-1)*100)})</b></span>`:''}</div>
-    ${chartHtml(history(all),'c0')}</div>
-  <div class="split">${m.depots.map(d=>{const dp=d.value-d.change>0?(d.value/(d.value-d.change)-1)*100:0;return `<div class="card"><h2><span>${esc(d.name)}</span><span>${eur.format(d.value)}</span></h2>
-    <div class="sub"><span class="${cls(dp)}">${pc(dp)} heute</span>${d.cost?` · seit Kauf <span class="${cls(d.value/d.cost-1)}">${plus.format(d.value-d.cost)} (${pc((d.value/d.cost-1)*100)})</span>`:''}</div>
-    ${d.rows.map(row).join('')}</div>`}).join('')}</div>
-  <p class="foot">${esc(stand())}<br>Prozent: heute · seit Kauf. Position antippen für Details.</p>`;
+  const card=d=>{const dp=d.value-d.change>0?(d.value/(d.value-d.change)-1)*100:0, n=d.rows.length;
+    return `<div class="card"><div class="lbl">${esc(d.name)}</div><div class="hero">${eur.format(d.value)}</div>
+    <div class="facts"><span class="${cls(dp)}">${pc(dp)} · ${plus.format(d.change)} am ${dDate(m.lastDay)}</span>${d.cost?`<span>Seit Kauf <b class="${cls(d.value/d.cost-1)}">${plus.format(d.value-d.cost)} (${pc((d.value/d.cost-1)*100)})</b></span>`:''}</div>
+    ${chartHtml(history(d.rows.filter(r=>r.has)),'c'+d.di)}
+    <details data-d="${d.di}" ${open.includes(d.di)?'open':''}><summary>Einzelwerte (${n})</summary>${d.rows.map(row).join('')}</details></div>`};
+  $('#main').innerHTML=`${error?`<p class="err">${esc(error)}</p>`:''}<div class="split">${m.depots.map(card).join('')}</div>
+  <p class="foot">${esc(stand())}<br>Einzelwerte: Prozent heute · seit Kauf. Antippen für Details.</p>`;
+  document.querySelectorAll('details[data-d]').forEach(x=>x.addEventListener('toggle',()=>{const o=[...document.querySelectorAll('details[data-d][open]')].map(y=>+y.dataset.d);sessionStorage.setItem('musterdepot.open',JSON.stringify(o))}));
   after();
 }
 function renderDetail(di,pi){
@@ -201,7 +202,7 @@ function renderDetail(di,pi){
   $('#main').innerHTML=`<div class="card"><div class="lbl">${esc(d.name)} · ${esc(p.name)}</div>
     ${r.has?`<div class="hero">${eur.format(r.value)}</div>
     <div class="facts"><span class="${cls(r.day)}">${pc(r.day)} · ${plus.format(r.change)} am ${dDate(k.tag)}</span>${r.gain!=null?`<span>Seit Kauf <b class="${cls(r.gainPct)}">${plus.format(r.gain)} (${pc(r.gainPct)})</b></span>`:''}</div>
-    ${chartHtml(k.verlauf.map(([dd,v])=>[dd,v*p.stueck]),'c1')}`:'<p class="note">Für diesen Wert gibt es keinen Kurs.</p>'}</div>
+    ${chartHtml(k.verlauf.map(([dd,v])=>[dd,v*p.stueck]),'cd')}`:'<p class="note">Für diesen Wert gibt es keinen Kurs.</p>'}</div>
   ${r.has?`<div class="card"><div class="grid">
     ${box('Kurs',eur2.format(k.kurs))}${k.waehrung!=='EUR'?box('Kurs in '+esc(k.waehrung),num.format(k.kursOriginal)):box('Vortag',eur2.format(k.vortag))}
     ${box('Stück',num.format(p.stueck))}${box('Anteil am Depot',pctF.format(r.share).replace('+','')+' %')}
