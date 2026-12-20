@@ -85,13 +85,16 @@ const dDate=s=>new Date(s+'T12:00:00Z').toLocaleDateString('de-DE',{day:'numeric
 const applyTheme=t=>{if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t};
 applyTheme(localStorage.getItem(THEME)||'auto');
 let cfg=null; try{cfg=JSON.parse(localStorage.getItem(LS)||'null')}catch{}
+// The Einkaufsliste lives on the same address (ntsv2014.github.io), so its key is already on this device: take it over.
+const shopKey=()=>{try{return JSON.parse(localStorage.getItem('einkauf.cfg')||'null')?.token||''}catch{return ''}};
+if(!cfg&&shopKey()){cfg={owner:'ntsv2014',repo:'musterdepot',token:shopKey(),from:'einkauf'};localStorage.setItem(LS,JSON.stringify(cfg))}
 let span=+(localStorage.getItem(SPAN)??3); if(!(span>=0&&span<SPANS.length)) span=3;
 let dep=null, kurse=null, model=null, loading=false, error='';
 
 const api=p=>`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${p}?t=${Date.now()}`;
 async function getJson(p){
   const r=await fetch(api(p),{headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github.raw+json'},cache:'no-store'});
-  if(!r.ok) throw new Error(r.status===401?'Schlüssel ungültig oder abgelaufen':r.status===404?'Datei oder Repo nicht gefunden ('+p+')':'GitHub antwortet mit '+r.status);
+  if(!r.ok) throw new Error(r.status===401?'Schlüssel ungültig oder abgelaufen':r.status===404||r.status===403?'Der Schlüssel hat keinen Zugriff auf das Repo „'+cfg.repo+'“. Bei GitHub unter Fine-grained tokens → Edit → Repository access „musterdepot“ ergänzen.':'GitHub antwortet mit '+r.status);
   return r.json();
 }
 async function load(){
@@ -168,7 +171,7 @@ function stand(){
 }
 function renderHome(){
   const m=model;
-  if(!m){$('#main').innerHTML=error?`<div class="card"><p class="err">${esc(error)}</p><button class="btn" id="again">Erneut versuchen</button></div>`:'<p class="note">Lade …</p>';$('#again')&&($('#again').onclick=load);return}
+  if(!m){$('#main').innerHTML=error?`<div class="card"><p class="err">${esc(error)}</p><button class="btn" id="again">Erneut versuchen</button> <a class="btn sec" href="#setup" style="display:inline-block;text-decoration:none">Zugang ändern</a></div>`:'<p class="note">Lade …</p>';$('#again')&&($('#again').onclick=load);return}
   const all=m.depots.flatMap(d=>d.rows.filter(r=>r.has)), dayPct=m.value-m.change>0?(m.value/(m.value-m.change)-1)*100:0;
   const row=r=>`<a class="row" href="#p-${r.di}-${r.pi}"><span class="n">${esc(r.p.kurz||r.p.name)}</span><span class="v">${r.has?eur.format(r.value):'–'}</span>
     <span class="m">${r.has?num.format(r.p.stueck)+' × '+eur2.format(r.k.kurs):'ohne Kurs'}</span><span class="p">${r.has?`<span class="${cls(r.day)}">${pc(r.day)}</span>${r.gainPct!=null?` · <span class="${cls(r.gainPct)}">${pc(r.gainPct)}</span>`:''}`:''}</span></a>`;
@@ -208,16 +211,17 @@ function renderDetail(di,pi){
 }
 function renderSetup(){
   const c=cfg||{owner:'ntsv2014',repo:'musterdepot',token:''}, th=localStorage.getItem(THEME)||'auto';
-  $('#main').innerHTML=`<div class="card"><h2>Zugang</h2><p class="note">Die Bestände und Kurse liegen im privaten Repo. Dafür braucht die App einen GitHub-Schlüssel (Fine-grained Token, nur Lesen). Er bleibt nur auf diesem Gerät.</p>
+  $('#main').innerHTML=`<div class="card"><h2>Zugang</h2><p class="note">Die Bestände und Kurse liegen im privaten Repo. Dafür braucht die App einen GitHub-Schlüssel, der nur auf diesem Gerät bleibt. Ist die Einkaufsliste auf diesem Gerät eingerichtet, nimmt die App deren Schlüssel automatisch.</p>
     <form id="f"><label for="sOwner">GitHub-Benutzer</label><input id="sOwner" value="${esc(c.owner)}" autocapitalize="off" autocomplete="off">
     <label for="sRepo">Repository</label><input id="sRepo" value="${esc(c.repo)}" autocapitalize="off" autocomplete="off">
     <label for="sToken">Schlüssel</label><input id="sToken" type="password" value="${esc(c.token)}" autocapitalize="off" autocomplete="off" placeholder="github_pat_…">
-    <button class="btn" type="submit">Speichern und laden</button>${cfg?' <button class="btn sec" type="button" id="out">Abmelden</button>':''}</form><p class="err" id="sErr">${esc(error)}</p></div>
+    <button class="btn" type="submit">Speichern und laden</button>${shopKey()?' <button class="btn sec" type="button" id="shop">Schlüssel der Einkaufsliste nehmen</button>':''}${cfg?' <button class="btn sec" type="button" id="out">Abmelden</button>':''}</form><p class="err" id="sErr">${esc(error)}</p></div>
     ${cfg?`<div class="card"><h2>Design</h2><div class="spans">${['auto','light','dark'].map(t=>`<button data-theme="${t}" class="${t===th?'on':''}">${{auto:'Automatisch',light:'Hell',dark:'Dunkel'}[t]}</button>`).join('')}</div></div>`:''}
     <p class="foot">Erstellt von Ingo mit Claude</p>`;
-  $('#f').onsubmit=async e=>{e.preventDefault();cfg={owner:$('#sOwner').value.trim(),repo:$('#sRepo').value.trim(),token:$('#sToken').value.trim()};
+  $('#f').onsubmit=async e=>{e.preventDefault();cfg={owner:$('#sOwner').value.trim(),repo:$('#sRepo').value.trim(),token:$('#sToken').value.replace(/[\s"'„“]/g,'')};
     if(!cfg.owner||!cfg.repo||!cfg.token){$('#sErr').textContent='Bitte alle Felder ausfüllen.';return}
     localStorage.setItem(LS,JSON.stringify(cfg)); location.hash=''; await load(); if(error){location.hash='setup'}};
+  $('#shop')&&($('#shop').onclick=()=>{$('#sOwner').value='ntsv2014';$('#sRepo').value='musterdepot';$('#sToken').value=shopKey();$('#f').requestSubmit()});
   $('#out')&&($('#out').onclick=()=>{localStorage.removeItem(LS);localStorage.removeItem('musterdepot.cache');cfg=null;dep=kurse=model=null;render()});
   document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{localStorage.setItem(THEME,b.dataset.theme);applyTheme(b.dataset.theme);render()});
 }
