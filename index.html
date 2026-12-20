@@ -100,7 +100,13 @@ async function getJson(p){
 async function load(){
   loading=true; error=''; renderTop();
   try{ [dep,kurse]=await Promise.all([getJson('depots.json'),getJson('data/kurse.json')]); build(); try{localStorage.setItem('musterdepot.cache',JSON.stringify({dep,kurse}))}catch{} }
-  catch(e){ error=e.message||String(e); }
+  catch(e){
+    error=e.message||String(e);
+    // a key typed in earlier does not work: fall back to the Einkaufsliste's key once
+    const k=shopKey();
+    if(k&&k!==cfg.token){cfg={owner:'ntsv2014',repo:'musterdepot',token:k,from:'einkauf'};localStorage.setItem(LS,JSON.stringify(cfg));loading=false;return load()}
+    if(cfg.from==='einkauf'&&/ungültig/.test(error)) error='Der Schlüssel der Einkaufsliste wird von GitHub abgelehnt. Bitte in der Einkaufsliste prüfen, ob sie noch lädt.';
+  }
   loading=false; render();
 }
 function build(){
