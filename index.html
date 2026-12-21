@@ -116,7 +116,27 @@ async function load(){
     if(k&&k!==cfg.token){cfg={owner:'ntsv2014',repo:'musterdepot',token:k,from:'einkauf'};localStorage.setItem(LS,JSON.stringify(cfg));loading=false;return load()}
     if(cfg.from==='einkauf'&&/ungültig/.test(error)) error='Der Schlüssel der Einkaufsliste wird von GitHub abgelehnt. Bitte in der Einkaufsliste prüfen, ob sie noch lädt.';
   }
-  loading=false; render();
+  loading=false; render(); fresh();
+}
+// Prices older than 30 minutes on a weekday: start the fetch workflow (needs the key's Actions permission), then load again.
+let fetching=false;
+async function fresh(force){
+  if(!kurse||fetching) return;
+  const age=Date.now()-new Date(kurse.stand).getTime(), wd=new Date().toLocaleDateString('en-US',{weekday:'short',timeZone:'Europe/Berlin'}), h=+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',hour12:false,timeZone:'Europe/Berlin'});
+  const last=+(localStorage.getItem('musterdepot.dispatch')||0);
+  if(!force&&(age<30*60000||Date.now()-last<10*60000||!(wd!=='Sun'&&(wd!=='Sat'?h>=8&&h<23:age>12*3600000)))) return;
+  if(force&&Date.now()-last<2*60000) return;
+  try{
+    const r=await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/actions/workflows/kurse.yml/dispatches`,{method:'POST',headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json'},body:JSON.stringify({ref:'main'})});
+    if(r.status!==204) return;
+  }catch{return}
+  localStorage.setItem('musterdepot.dispatch',Date.now()); fetching=true; renderTop();
+  const before=kurse.stand;
+  for(const wait of [45,30,30,30,60]){
+    await new Promise(ok=>setTimeout(ok,wait*1000));
+    try{const k=await getJson('data/kurse.json'); if(k.stand!==before){kurse=k; build(); try{localStorage.setItem('musterdepot.cache',JSON.stringify({dep,kurse}))}catch{} break}}catch{}
+  }
+  fetching=false; render();
 }
 function build(){
   const W=kurse.werte||{};
@@ -183,18 +203,19 @@ function after(){
 function renderTop(){
   const h=location.hash, detail=h.startsWith('#p-'), setup=h==='#setup'||!cfg;
   $('#top').innerHTML=detail||(h==='#setup'&&cfg)?`<button class="back" id="back" title="Zurück" aria-label="Zurück"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1></h1>`
-    :`<h1>Musterdepots</h1>${setup?'':`<button class="ib" id="reload" title="Neu laden" aria-label="Neu laden" ${loading?'disabled':''}><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button><button class="ib" id="info" title="Einstellungen" aria-label="Einstellungen"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>`}`;
+    :`<h1>Musterdepots</h1>${setup?'':`<button class="ib" id="reload" title="Neu laden" aria-label="Neu laden" ${loading||fetching?'disabled':''}><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button><button class="ib" id="info" title="Einstellungen" aria-label="Einstellungen"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>`}`;
   const tb=$('#tabs'), home=!detail&&!setup&&model&&model.depots.length>1;
   tb.hidden=!home;
   if(home){tb.innerHTML=model.depots.map((d,i)=>`<button data-tab="${i}" class="${i===cur?'on':''}" aria-pressed="${i===cur}">${esc(d.name)}</button>`).join('');
     tb.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>go(+b.dataset.tab))}
   $('#back')&&($('#back').onclick=()=>{location.hash=''});
-  $('#reload')&&($('#reload').onclick=()=>load());
+  $('#reload')&&($('#reload').onclick=async()=>{await load(); fresh(true)});
   $('#info')&&($('#info').onclick=()=>{location.hash='setup'});
 }
 function stand(){
   if(!kurse) return '';
   const t=new Date(kurse.stand);
+  if(fetching) return 'Neue Kurse werden abgerufen …';
   return `Kurse vom ${dDate(model.lastDay)}, abgerufen ${t.toLocaleString('de-DE',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}`;
 }
 function renderHome(){
