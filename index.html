@@ -116,9 +116,9 @@ async function load(){
     if(k&&k!==cfg.token){cfg={owner:'ntsv2014',repo:'musterdepot',token:k,from:'einkauf'};localStorage.setItem(LS,JSON.stringify(cfg));loading=false;return load()}
     if(cfg.from==='einkauf'&&/ungültig/.test(error)) error='Der Schlüssel der Einkaufsliste wird von GitHub abgelehnt. Bitte in der Einkaufsliste prüfen, ob sie noch lädt.';
   }
-  loading=false; render(); fresh();
+  loading=false; render();
 }
-// Prices older than 30 minutes on a weekday: start the fetch workflow (needs the key's Actions permission), then load again.
+// The refresh button starts the fetch workflow (needs the key's Actions permission), then loads again.
 let fetching=false;
 async function fresh(force){
   if(!kurse||fetching) return;
