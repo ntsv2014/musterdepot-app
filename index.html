@@ -49,6 +49,7 @@ details summary{list-style:none;cursor:pointer;margin-top:12px;padding:12px 0 2p
 .row .m{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
 .row .p{text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
 .zug summary{margin-top:0;padding:0;border-top:0;min-height:0}.zug summary .sl{min-height:28px}
+.dep .hero{margin:4px 0 10px}.dep .facts{gap:6px 8px}.dep .spans{margin:18px 0 6px}.dep .chart{margin-top:10px}.dep .spanline{margin-top:10px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
 .grid div b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
 .grid div span{font-size:13px;color:var(--mute)}
@@ -229,7 +230,7 @@ function renderHome(){
   const row=r=>`<a class="row" href="#p-${r.di}-${r.pi}"><span class="n">${esc(r.p.kurz||r.p.name)}</span><span class="v">${r.has?eur.format(r.value):'–'}</span>
     <span class="m">${r.has?`<span class="${cls(r.day)}">${pc(r.day)}</span>${r.gainPct!=null?` · <span class="${cls(r.gainPct)}">${pc(r.gainPct)}</span>`:''}`:'ohne Kurs'}</span><span class="p">${r.has&&r.gain!=null?`<span class="${cls(r.gainPct)}">${plus.format(r.gain)}</span>`:''}</span></a>`;
     const card=d=>{const dp=d.value-d.change>0?(d.value/(d.value-d.change)-1)*100:0, n=d.rows.length;
-    return `<div class="card"><div class="lbl">${esc(d.name)}</div><div class="hero">${eur.format(d.value)}</div>
+    return `<div class="card dep"><div class="hero">${eur.format(d.value)}</div>
     ${facts(m.lastDay,d.change,dp,d.cost?d.value-d.cost:null,d.cost?(d.value/d.cost-1)*100:null)}
     ${chartHtml(history(d.rows.filter(r=>r.has)),'c'+d.di,dayOK()?intraday(d.rows.filter(r=>r.has)):[])}
     <details data-d="${d.di}" ${open[d.di]?'open':''}><summary><span class="sl"><span>Einzelwerte (${n})</span>${CHEV}</span></summary>${d.rows.map(row).join('')}</details></div>`};
