@@ -219,7 +219,6 @@ function renderTop(){
 function stand(){
   if(!kurse) return '';
   const t=new Date(kurse.stand);
-  if(fetching) return 'Neue Kurse werden abgerufen …';
   return `Kurse vom ${dDate(model.lastDay)}, abgerufen ${t.toLocaleString('de-DE',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}`;
 }
 function renderHome(){
@@ -234,7 +233,7 @@ function renderHome(){
     ${facts(m.lastDay,d.change,dp,d.cost?d.value-d.cost:null,d.cost?(d.value/d.cost-1)*100:null)}
     ${chartHtml(history(d.rows.filter(r=>r.has)),'c'+d.di,dayOK()?intraday(d.rows.filter(r=>r.has)):[])}
     <details data-d="${d.di}" ${open[d.di]?'open':''}><summary><span class="sl"><span>Einzelwerte (${n})</span>${CHEV}</span></summary>${d.rows.map(row).join('')}</details></div>`};
-  $('#main').innerHTML=`${fetching?'<div class="busy">Neue Kurse werden abgerufen …</div>':''}${error?`<p class="err">${esc(error)}</p>`:''}<div class="pane ${slide}">${card(m.depots[cur])}</div>
+  $('#main').innerHTML=`${error?`<p class="err">${esc(error)}</p>`:''}<div class="pane ${slide}">${card(m.depots[cur])}</div>
   <p class="foot">${esc(stand())}</p>`;
   document.querySelectorAll('details[data-d]').forEach(x=>x.addEventListener('toggle',()=>{const o=openState();o[x.dataset.d]=x.open;sessionStorage.setItem('musterdepot.open2',JSON.stringify(o))}));
   after();
